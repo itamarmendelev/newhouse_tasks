@@ -299,6 +299,22 @@ body{font-family:-apple-system,"SF Pro Text","Segoe UI","Heebo",system-ui,Arial,
 button.bigb{width:100%;font:inherit;font-size:17px;font-weight:600}
 .pp button.cpy{border:0;background:none;color:var(--accent);padding:0}
 body:has(.ov.on) .upd{display:none}
+.mh{display:flex;align-items:center;gap:4px;margin-bottom:10px}.mh h2{flex:1;margin:0;text-align:center;font-size:18px}
+.mnav{width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px}
+.wd{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.day{position:relative;height:56px;padding:3px 0;border:1.5px solid transparent;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.day b{font-size:14px;font-weight:500;width:22px;height:22px;line-height:22px;border-radius:50%}
+.day.td b{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.day.sel{background:var(--accent-soft);border-color:var(--accent)}
+.day small{font-size:11px;color:var(--mute);line-height:12px}.day em{position:absolute;top:1px;left:1px;font-size:11px;font-style:normal;color:var(--warn)}
+.mks{display:flex;gap:3px;height:8px;align-items:center}.day.fin .mks{opacity:.45}
+.mk{display:inline-block;flex:none;width:7px;height:7px;background:var(--accent);border-radius:50%}
+.mk.b{background:var(--amb);border-radius:1px;border:0;padding:0}.mk.m{background:var(--mute);border-radius:0;transform:rotate(45deg) scale(.9)}
+.lg{justify-content:center;margin:10px 0}.lg span{display:inline-flex;align-items:center;gap:4px}.lg i.mk{width:8px;height:8px;margin:0}
+.dr{display:flex;width:100%;align-items:center;gap:10px;text-align:start;background:var(--card);border:0;border-bottom:1px solid var(--sep);padding:8px 4px;min-height:52px}
+.dr>span{flex:1;min-width:0;display:flex;flex-direction:column}.dr b{font-size:15px}.dr small{font-size:13px;color:var(--mute)}.dr em{font-style:normal;color:var(--done)}
+.dr.fin b,.dr.fin .mk{opacity:.55}
 </style>
 </head>
 <body>
@@ -381,7 +397,7 @@ const RAW=[
 "חוץ ומרפסת|7|k||מערכת ישיבה למרפסת"
 ];
 const TY={p:"מוצר",b:"בעל מקצוע",m:"מנהלה"};
-const APP_VERSION="9.1.0";
+const APP_VERSION="9.2.0";
 const ST=["","לפני הכניסה ומנהלה","תשתיות ושיפוצים","התקנות קבועות","מכשירים וחיבורים","ריהוט והרכבות","גימורים ואביזרים","חוץ"];
 const FD={
  b:[["trade","תחום (חשמלאי, אינסטלטור…)","text","trades"],["name","שם בעל המקצוע","text","names"],["phone","טלפון","tel"],["note","הערות","area"]],
@@ -431,7 +447,7 @@ function merge(a,b){
   return{...a,...b,t:Math.max(a.t||0,b.t||0),tasks,del}}
 function sig(x){return JSON.stringify([x.tasks.map(t=>[t.id,t.u||0]).sort((p,q)=>p[0]-q[0]),Object.entries(x.del||{}).sort()])}
 norm(S);
-let tm=0,modalOpen=false,pending=null,view="room",tab="dash",pv="agenda",ftype="all",fst="all",fx="all",qq="",us=null,tmr=0,gcol="ty",gg="room",gzi=1,hide=false,ed=null;
+let tm=0,modalOpen=false,pending=null,view="room",tab="dash",pv="month",ftype="all",fst="all",fx="all",qq="",us=null,tmr=0,gcol="ty",gg="room",gzi=1,hide=false,ed=null;
 const closed={};let ME="";try{ME=localStorage.getItem("nh_me")||""}catch(e){}
 function lsSave(){try{localStorage.setItem("nh_state",JSON.stringify(S))}catch(e){}}
 let DB_URL="",CODE="",es=null,remote=null;
@@ -621,7 +637,7 @@ function chrome(){
     sb.innerHTML=(tab==="plan"?'<div class="seg" id="pseg" style="margin-bottom:8px"></div>':"")+'<div class="tb"><label class="sf">🔍<input id="sq" type="search" placeholder="חיפוש" autocomplete="off"></label>'+(tab==="dash"?'<button class="gbtn" id="gb"></button><button class="fbtn" id="fb" aria-label="סינון">⚙</button>':"")+"</div>";
     $("sq").value=qq;$("sq").oninput=e=>{qq=e.target.value.trim().toLowerCase();render()};
     if($("gb")){$("gb").onclick=openGroup;$("fb").onclick=openFilter}}
-  if($("pseg"))btns($("pseg"),[["agenda","לוח זמנים"],["gantt","גאנט"]],pv,k=>{pv=k;render()});
+  if($("pseg"))btns($("pseg"),[["month","חודש"],["list","רשימה"]],pv,k=>{pv=k;render()});
   if($("gb"))$("gb").textContent=GL[view]+" ▾";
   if($("fb"))$("fb").classList.toggle("act",ftype!=="all"||fst!=="all"||hide)}
 $("bnav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="bs"){openFilter();return}if(b.dataset.tab){tab=b.dataset.tab;render();window.scrollTo(0,0)}});
@@ -649,7 +665,7 @@ function render(){
   const all=S.tasks,dn=all.filter(t=>t.done).length,opt=a=>[...new Set(a.filter(Boolean))].map(r=>'<option value="'+esc(r)+'">').join("");
   $("pt").textContent=dn+"/"+all.length;$("pp").textContent=Math.round(dn/(all.length||1)*100)+"%";$("pb").style.width=(dn/(all.length||1)*100)+"%";
   $("rooms").innerHTML=opt(all.map(t=>t.room));$("trades").innerHTML=opt(all.map(t=>t.trade));$("names").innerHTML=opt(all.flatMap(t=>[(t.f||{}).name,...(t.st||[]).map(x=>x.who)]));$("whos").innerHTML=opt([ME,...all.map(t=>t.w),...all.flatMap(t=>(t.st||[]).map(x=>x.by))]);
-  if(tab==="plan"){if(pv==="agenda")agenda();else gantt();return}
+  if(tab==="plan"){if(pv==="list")agenda();else month();return}
   if(tab==="people"){people();return}
   const g=new Map();
   all.filter(pass).forEach(t=>{if(view==="prod"&&t.type!=="p")return;if(view==="trade"&&t.type!=="b")return;const k=keyOf(t);if(!g.has(k))g.set(k,[]);g.get(k).push(t)});
@@ -662,33 +678,37 @@ function render(){
 function tl(){const n=new Date(),p=x=>String(x).padStart(2,"0");return n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate())}
 const DAYMS=86400000,DN=s=>Math.floor(Date.parse(s)/DAYMS);
 function sch(t){const f=t.f||{};let s,e;if(t.type==="p"){const ds=(t.st||[]).map(x=>x.d).filter(Boolean).sort();if(!ds.length)return null;s=ds[0];e=ds[ds.length-1]}else{s=f.start||f.end||f.date;e=f.end||f.start||f.date}if(!s)return null;const a=DN(s);let b=DN(e);if(b<a)b=a;return[a,b]}
-function gantt(){
-  const m=$("main"),DW=[14,24,36,52][gzi],LW=120,today=DN(tl());
-  const list=S.tasks.filter(passPlan);
-  const sc=list.map(t=>({t,r:sch(t)})).filter(x=>x.r),un=list.filter(t=>!sch(t));
-  m.innerHTML="";
-  if(sc.length){
-    const lo=Math.min(today,...sc.map(x=>x.r[0]))-2,hi=Math.max(today+21,...sc.map(x=>x.r[1]))+3,W=(hi-lo+1)*DW;
-    const wd=new Date(lo*DAYMS).getUTCDay(),off=((7-wd)%7)*DW;
-    const bg="background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:"+7*DW+"px 100%;background-position:"+off+"px 0;";
-    let h='<div class="lg"><button class="gcb'+(gcol==="ty"?" on":"")+'" data-gc="ty">צבע לפי סוג</button><button class="gcb'+(gcol==="st"?" on":"")+'" data-gc="st">צבע לפי סטטוס</button><button class="gcb" data-gz="-1">−</button><button class="gcb" data-gz="1">＋</button></div><div class="lg">'+(gcol==="ty"?Object.entries(TY).map(([k,l])=>'<span><i class="ty-'+k+'"></i>'+l+"</span>"):SL.map(x=>'<span><i class="st-'+x[0]+'"></i>'+x[1]+"</span>")).join("")+'</div><div class="gw" dir="ltr"><div style="width:'+(LW+W)+'px"><div class="gr"><div class="gl gs"></div><div class="gt" style="width:'+W+"px;height:22px;"+bg+'">';
-    for(let d=lo+((7-wd)%7);d<=hi;d+=7){const x=new Date(d*DAYMS);h+='<span class="gh" style="left:'+(d-lo)*DW+'px">'+x.getUTCDate()+"/"+(x.getUTCMonth()+1)+"</span>"}
-    h+="</div></div>";
-    const rooms=[...new Set(S.tasks.map(t=>t.room))],gk=t=>gg==="room"?t.room:t.stage,ord=t=>gg==="room"?rooms.indexOf(t.room):t.stage;
-    sc.sort((a,b)=>ord(a.t)-ord(b.t)||a.r[0]-b.r[0]);
-    let cs=null;
-    sc.forEach(({t,r})=>{
-      if(gk(t)!==cs){cs=gk(t);h+='<div class="gr"><div class="gl gs" dir="rtl">'+esc(gg==="room"?t.room:ST[t.stage])+'</div><div class="gt" style="width:'+W+'px;height:22px;'+bg+'"></div></div>'}
-      h+='<div class="gr"><div class="gl" dir="rtl" data-e="'+t.id+'">'+esc(t.text)+'</div><div class="gt" style="width:'+W+"px;"+bg+'"><i class="gtd" style="left:'+(today-lo)*DW+'px"></i><b class="gb '+(gcol==="st"?"st-"+t.s:"ty-"+t.type+(t.done?" gd":""))+'" data-e="'+t.id+'" style="left:'+(r[0]-lo)*DW+"px;width:"+(r[1]-r[0]+1)*DW+'px"></b></div></div>'});
-    h+="</div></div>";
-    m.innerHTML=h;
-    m.querySelectorAll("[data-gc]").forEach(b=>b.onclick=()=>{gcol=b.dataset.gc;render()});
-    m.querySelectorAll("[data-gg]").forEach(b=>b.onclick=()=>{gg=b.dataset.gg;render()});
-    m.querySelectorAll("[data-gz]").forEach(b=>b.onclick=()=>{gzi=Math.max(0,Math.min(3,gzi+ +b.dataset.gz));render()});
-    m.querySelector(".gw").scrollLeft=Math.max(0,(today-lo)*DW-40);
-  }else m.innerHTML='<div class="empty">אין עדיין משימות עם תאריכים.<br>לחץ על משימה ברשימה למטה והוסף תאריך התחלה וסיום.</div>';
-  if(un.length){const d=document.createElement("details");d.open=!sc.length;d.innerHTML='<summary><span>ללא תאריכים</span><small>'+un.length+"</small></summary>"+un.map(t=>'<div class="t"><div class="x" data-e="'+t.id+'"><span class="tx">'+esc(t.text)+'</span><div class="m"><span>'+esc(t.room)+"</span></div></div></div>").join("");m.appendChild(d)}
-}
+let cm=tl().slice(0,7),sel="";
+const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const iso=n=>new Date(n*DAYMS).toISOString().slice(0,10);
+const mk=k=>'<i class="mk '+k+'"></i>';
+function entries(t){const f=t.f||{},o=[];
+  if(t.type==="p")(t.st||[]).forEach(x=>{if(x.d)o.push({d:x.d,t,step:x.n,tm:x.tm,done:x.dn})});
+  else{const e=f.end||f.start,s=t.type==="m"?e:(f.start||e);if(s)for(let n=DN(s),z=Math.min(Math.max(DN(e),n),n+366);n<=z;n++)o.push({d:iso(n),t,step:"",tm:"",done:t.done})}
+  return o}
+function byDay(){const m={};S.tasks.filter(sq).forEach(t=>entries(t).forEach(x=>(m[x.d]=m[x.d]||[]).push(x)));return m}
+function month(){
+  const [y,mo]=cm.split("-").map(Number),first=Date.UTC(y,mo-1,1)/DAYMS,len=new Date(Date.UTC(y,mo,0)).getUTCDate(),D=byDay(),td=tl();
+  let g="אבגדהוש".split("").map(c=>'<span class="wd">'+c+"׳</span>").join("")+"<span></span>".repeat(new Date(first*DAYMS).getUTCDay());
+  for(let i=0;i<len;i++){const d=iso(first+i),it=D[d]||[],late=d<td&&it.some(x=>!x.done);
+    g+='<button class="day'+(d===td?" td":"")+(d===sel?" sel":"")+(it.length&&it.every(x=>x.done)?" fin":"")+'" data-day="'+d+'" aria-label="'+fdate(d)+", "+it.length+" פריטים"+(late?", באיחור":"")+'"><b>'+(i+1)+'</b><span class="mks">'+["p","b","m"].filter(k=>it.some(x=>x.t.type===k)).map(mk).join("")+"</span><small>"+(it.length>1?it.length:"")+"</small>"+(late?'<em>⚠</em>':"")+"</button>"}
+  const nav=(n,l,r)=>'<button class="mnav" data-cm="'+n+'" aria-label="'+l+'"><span style="display:flex;transform:rotate('+r+'deg)">'+svgI("chev")+"</span></button>";
+  $("main").innerHTML='<div class="mh">'+nav(-1,"חודש קודם",-90)+"<h2>"+MN[mo-1]+" "+y+"</h2>"+nav(1,"חודש הבא",90)+'<button class="gbtn" data-cm="0">היום</button></div><div class="cal-g">'+g+'</div><div class="lg">'+Object.entries(TY).map(([k,l])=>"<span>"+mk(k)+" "+l+"</span>").join("")+"<span>⚠ באיחור</span></div>";
+  const un=S.tasks.filter(t=>!t.done&&sq(t)&&!entries(t).length);
+  if(un.length)det("cal|none","<summary><span>ללא תאריך</span><small>"+un.length+"</small></summary>",un.map(t=>row({t,done:false})).join(""),false)}
+function row(x){const t=x.t;return '<button class="dr'+(x.done?" fin":"")+'" data-e="'+t.id+'">'+mk(t.type)+"<span><b>"+esc(t.text)+"</b><small>"+[t.room,x.step,x.tm,TY[t.type]].filter(Boolean).map(esc).join(" · ")+"</small></span>"+(x.done?"<em>✓</em>":"")+"</button>"}
+function openDay(d){
+  sel=d;month();const it=(byDay()[d]||[]).sort((a,b)=>a.done-b.done||(a.tm||"99").localeCompare(b.tm||"99"));
+  $("sh2").innerHTML='<div class="grab"></div><h2>'+fdate(d)+"</h2>"+(it.map(row).join("")||'<div class="empty">אין משימות ביום הזה</div>')+'<div class="row"><button class="pri" id="d_add">＋ הוסף משימה ביום הזה</button></div>';
+  $("sh2").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{$("ov2").classList.remove("on");openEd(+b.dataset.e)});
+  $("d_add").onclick=()=>addDay(d);$("ov2").classList.add("on")}
+function addDay(d){
+  $("sh2").innerHTML="<h2>מה להוסיף ב-"+fds(d)+"?</h2>"+TYB.map(([k,l])=>'<button class="qs" data-t="'+k+'">'+l+"</button>").join("");
+  $("sh2").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t,pre={type:k};
+    if(k==="p"){pre.st=mkst(DEF);pre.st[2].d=d}else pre.f={start:d,end:d};
+    $("ov2").classList.remove("on");openEd(null,pre)})}
+$("main").addEventListener("click",e=>{const d=e.target.closest("[data-day]");if(d){openDay(d.dataset.day);return}
+  const c=e.target.closest("[data-cm]");if(c){const n=+c.dataset.cm,[y,m]=cm.split("-").map(Number);cm=n?new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7):tl().slice(0,7);sel="";month()}});
 $("main").addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.c;if(id==null)return;const t=S.tasks.find(x=>x.id===+id);if(!t)return;
   snap(e.target.checked?"סומן כבוצע":"הסימון בוטל");
   if(t.type==="p"&&t.st&&t.st.length){if(e.target.checked){t.pst=t.st.map(x=>x.dn);t.st.forEach(x=>x.dn=true)}else{const pv0=t.pst||[];t.st.forEach((x,i)=>x.dn=pv0[i]===undefined?true:pv0[i]);if(t.st.every(x=>x.dn))t.st[t.st.length-1].dn=false}t.s=calc(t);t.done=t.s==="X"}
