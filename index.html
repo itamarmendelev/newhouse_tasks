@@ -315,11 +315,16 @@ body:has(.ov.on) .upd{display:none}
 .dr{display:flex;width:100%;align-items:center;gap:10px;text-align:start;background:var(--card);border:0;border-bottom:1px solid var(--sep);padding:8px 4px;min-height:52px}
 .dr>span{flex:1;min-width:0;display:flex;flex-direction:column}.dr b{font-size:15px}.dr small{font-size:13px;color:var(--mute)}.dr em{font-style:normal;color:var(--done)}
 .dr.fin b,.dr.fin .mk{opacity:.55}
+.pgb{flex:none;border:0;background:none;padding:0 4px;font-size:13px;font-weight:600;color:var(--ink)}
+.wk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:12px}
+.wk summary{padding:0;min-height:44px;gap:8px;font-size:15px}.wk .n{background:var(--grn-bg);color:var(--grn);border-radius:12px;padding:4px 10px;font-size:13px}
+main>details.wk{background:var(--card);border:1px solid var(--line);margin-bottom:12px}main>details.wk>summary{min-height:44px;padding:0;font-size:15px}
+.wk .e{font-size:14px;color:var(--mute)}.ms{text-align:center;padding:8px 0}.ms .ic{width:48px;height:48px;color:var(--accent)}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><b>הבית החדש</b><span id="sy" class="sy">נשמר במכשיר בלבד</span><span class="pg"><span id="pt"></span> · <span id="pp"></span></span><button id="mn" aria-label="תפריט">⋯</button></div>
+  <div class="top"><b>הבית החדש</b><span id="sy" class="sy">נשמר במכשיר בלבד</span><button id="pg" class="pgb">התקדמות <span id="pp"></span></button><button id="mn" aria-label="תפריט">⋯</button></div>
   <div class="bar"><i id="pb"></i></div>
 </header>
 <div id="sub" class="sub"></div>
@@ -397,7 +402,7 @@ const RAW=[
 "חוץ ומרפסת|7|k||מערכת ישיבה למרפסת"
 ];
 const TY={p:"מוצר",b:"בעל מקצוע",m:"מנהלה"};
-const APP_VERSION="9.2.0";
+const APP_VERSION="9.3.0";
 const ST=["","לפני הכניסה ומנהלה","תשתיות ושיפוצים","התקנות קבועות","מכשירים וחיבורים","ריהוט והרכבות","גימורים ואביזרים","חוץ"];
 const FD={
  b:[["trade","תחום (חשמלאי, אינסטלטור…)","text","trades"],["name","שם בעל המקצוע","text","names"],["phone","טלפון","tel"],["note","הערות","area"]],
@@ -441,12 +446,19 @@ try{const j=JSON.parse(localStorage.getItem("nh_state")||"null");if(j&&j.tasks)S
 function norm(x){x.del=x.del||{};x.tasks.forEach(t=>{const f=t.f=t.f||{};if(!t.s)t.s=t.done?"X":"N";if(f.date){if(!f.start)f.start=f.date;if(!f.end)f.end=f.date;delete f.date}if(t.u==null)t.u=0;if(t.w==null)t.w="";MIG(t)});return x}
 function merge(a,b){
   const del={...(a.del||{})};for(const k in (b.del||{}))del[k]=Math.max(del[k]||0,b.del[k]);
-  const m=new Map();[...a.tasks,...b.tasks].forEach(t=>{const o=m.get(t.id);if(!o||(t.u||0)>(o.u||0))m.set(t.id,t)});
+  const m=new Map();[...a.tasks,...b.tasks].forEach(t=>{const o=m.get(t.id);if(!o||(t.u||0)>(o.u||0))m.set(t.id,t);else if((t.u||0)===(o.u||0))fillAt(o,t)});
   const ord=new Map(a.tasks.map((t,i)=>[t.id,i]));
   const tasks=[...m.values()].filter(t=>!(del[t.id]>(t.u||0))).sort((x,y)=>(ord.has(x.id)?ord.get(x.id):1e9)-(ord.has(y.id)?ord.get(y.id):1e9));
-  return{...a,...b,t:Math.max(a.t||0,b.t||0),tasks,del}}
+  const ws=Math.min(a.ws||Infinity,b.ws||Infinity);
+  return{...a,...b,...(ws<Infinity?{ws}:{}),t:Math.max(a.t||0,b.t||0),tasks,del}}
 function sig(x){return JSON.stringify([x.tasks.map(t=>[t.id,t.u||0]).sort((p,q)=>p[0]-q[0]),Object.entries(x.del||{}).sort()])}
 norm(S);
+if(!S.ws)S.ws=Date.now();
+function fillAt(o,t){if(!o.at&&t.at&&o.done)o.at=t.at;(o.st||[]).forEach(x=>{const y=(t.st||[]).find(z=>z.n===x.n);if(x.dn&&!x.at&&y&&y.at)x.at=y.at})}
+const snapDn=()=>new Map(S.tasks.map(t=>[t.id,{x:!!t.done,s:new Set((t.st||[]).filter(x=>x.dn).map(x=>x.n))}]));
+let base=snapDn();
+function stamp(remote){S.tasks.forEach(t=>{const o=base.get(t.id),now=remote?t.u:Date.now(),set=(obj,dn,was)=>{if(!dn)delete obj.at;else if(!was&&(!remote||!obj.at))obj.at=now};
+  (t.st||[]).forEach(x=>set(x,x.dn,o&&o.s.has(x.n)));set(t,t.done,o&&o.x)});base=snapDn()}
 let tm=0,modalOpen=false,pending=null,view="room",tab="dash",pv="month",ftype="all",fst="all",fx="all",qq="",us=null,tmr=0,gcol="ty",gg="room",gzi=1,hide=false,ed=null;
 const closed={};let ME="";try{ME=localStorage.getItem("nh_me")||""}catch(e){}
 function lsSave(){try{localStorage.setItem("nh_state",JSON.stringify(S))}catch(e){}}
@@ -462,8 +474,8 @@ async function pushDb(){
   if(!cfgOk())return;
   try{const r=await fetch(dbUrl(),{method:"PUT",body:JSON.stringify({t:S.t,s:JSON.stringify(S)})});if(!r.ok)throw 0;sync("נשמר ומשותף")}catch(e){sync("נשמר במכשיר, ממתין לחיבור")}
 }
-function persist(){S.t=Date.now();lsSave();clearTimeout(tm);tm=setTimeout(pushDb,600)}
-function applyRemote(r){const m=merge(S,norm(r)),ch=sig(m)!==sig(S),up=sig(m)!==sig(r);S=m;if(ch){lsSave();render()}if(up){S.t=Date.now();lsSave();pushDb()}}
+function persist(){stamp();S.t=Date.now();lsSave();clearTimeout(tm);tm=setTimeout(pushDb,600)}
+function applyRemote(r){const m=merge(S,norm(r)),ch=sig(m)!==sig(S),up=sig(m)!==sig(r);const fresh=!S.t;S=m;stamp(true);lsSave();if(fresh)lastPts=null;if(ch)render();if(up){S.t=Date.now();lsSave();pushDb()}}
 function onRemote(v){
   if(!v||!v.s){if(S.t>0)pushDb();sync("מסונכרן");return}
   try{const r=JSON.parse(v.s);if(modalOpen)pending=r;else applyRemote(r)}catch(e){}
@@ -539,13 +551,13 @@ function openMenu(){
   const o=$("m_o");
   $("m_s").onclick=openShare;$("m_w").onclick=openWho;
   $("m_u").onclick=()=>{$("m_o").textContent="בודק…";checkUpdate(true)};
-  $("m_j").onclick=()=>saveOut("new-house-backup.json",JSON.stringify({app:"nh",v:1,exported:new Date().toISOString(),tasks:S.tasks},null,1),o);
+  $("m_j").onclick=()=>saveOut("new-house-backup.json",JSON.stringify({app:"nh",v:1,exported:new Date().toISOString(),ws:S.ws,tasks:S.tasks},null,1),o);
   $("m_c").onclick=()=>saveOut("new-house-tasks.csv",csvOf(),o);
-  $("m_f").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j||!Array.isArray(j.tasks)||!j.tasks.every(t=>t&&typeof t.text==="string"&&t.id!=null&&(TY[t.type]||"kah".includes(t.type))))throw 0;snap("הגיבוי שוחזר");const n=Date.now(),del={...S.del};S.tasks.forEach(t=>{if(!j.tasks.some(x=>x.id===t.id))del[t.id]=n});j.tasks.forEach(t=>t.u=n);S=norm({...S,t:0,tasks:j.tasks,del});persist();$("ov2").classList.remove("on");render()}catch(x){o.textContent="הקובץ לא תקין"}};r.readAsText(f)};
+  $("m_f").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j||!Array.isArray(j.tasks)||!j.tasks.every(t=>t&&typeof t.text==="string"&&t.id!=null&&(TY[t.type]||"kah".includes(t.type))))throw 0;snap("הגיבוי שוחזר");const n=Date.now(),del={...S.del};S.tasks.forEach(t=>{if(!j.tasks.some(x=>x.id===t.id))del[t.id]=n});j.tasks.forEach(t=>t.u=n);S=norm({...S,t:0,ws:Math.min(S.ws,j.ws||S.ws),tasks:j.tasks,del});base=snapDn();lastPts=null;persist();$("ov2").classList.remove("on");render()}catch(x){o.textContent="הקובץ לא תקין"}};r.readAsText(f)};
   $("ov2").classList.add("on")}
 $("mn").onclick=openMenu;
 function snap(m){us=JSON.stringify({tasks:S.tasks,del:S.del});$("tt").textContent=m;$("tu").style.display="";$("toast").style.whiteSpace="";$("toast").hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>{$("toast").hidden=true},6000)}
-$("tu").onclick=()=>{if(us){const p=JSON.parse(us),cur=new Map(S.tasks.map(t=>[t.id,JSON.stringify(t)])),n=Date.now();p.tasks.forEach(t=>{if(cur.get(t.id)!==JSON.stringify(t)){t.u=n;delete p.del[t.id]}});S.tasks.forEach(t=>{if(!p.tasks.some(x=>x.id===t.id))p.del[t.id]=n});S.tasks=p.tasks;S.del=p.del;us=null;persist();render()}$("toast").hidden=true};
+$("tu").onclick=()=>{if(us){const p=JSON.parse(us),cur=new Map(S.tasks.map(t=>[t.id,JSON.stringify(t)])),n=Date.now();p.tasks.forEach(t=>{if(cur.get(t.id)!==JSON.stringify(t)){t.u=n;delete p.del[t.id]}});S.tasks.forEach(t=>{if(!p.tasks.some(x=>x.id===t.id))p.del[t.id]=n});S.tasks=p.tasks;S.del=p.del;us=null;base=snapDn();persist();render()}$("toast").hidden=true};
 function openQs(id){
   const t=S.tasks.find(x=>x.id===id);if(!t)return;
   $("sh2").innerHTML="<h2>"+esc(t.text)+"</h2>"+SL.filter(x=>sok(x[0],t.type)).map(x=>'<button class="qs'+(t.s===x[0]?" on":"")+'" data-v="'+x[0]+'">'+x[1]+"</button>").join("");
@@ -663,7 +675,7 @@ function openContact(id){
 function render(){
   chrome();
   const all=S.tasks,dn=all.filter(t=>t.done).length,opt=a=>[...new Set(a.filter(Boolean))].map(r=>'<option value="'+esc(r)+'">').join("");
-  $("pt").textContent=dn+"/"+all.length;$("pp").textContent=Math.round(dn/(all.length||1)*100)+"%";$("pb").style.width=(dn/(all.length||1)*100)+"%";
+  const pr=prog();$("pp").textContent=pr.pct+"%";$("pb").style.width=pr.pct+"%";track(pr);
   $("rooms").innerHTML=opt(all.map(t=>t.room));$("trades").innerHTML=opt(all.map(t=>t.trade));$("names").innerHTML=opt(all.flatMap(t=>[(t.f||{}).name,...(t.st||[]).map(x=>x.who)]));$("whos").innerHTML=opt([ME,...all.map(t=>t.w),...all.flatMap(t=>(t.st||[]).map(x=>x.by))]);
   if(tab==="plan"){if(pv==="list")agenda();else month();return}
   if(tab==="people"){people();return}
@@ -672,9 +684,24 @@ function render(){
   const keys=[...g.keys()];
   if(view==="trade")keys.sort((a,b)=>a===NONE?1:b===NONE?-1:a.localeCompare(b,"he"));
   if(view==="prod")keys.sort((a,b)=>"OVHWX".indexOf(a)-"OVHWX".indexOf(b));
-  $("main").innerHTML=focus()+attn();
+  $("main").innerHTML=week()+focus()+attn();const wk=$("main").querySelector("details.wk");if(wk)wk.ontoggle=()=>{wkOpen=wk.open};
   if(!keys.length){$("main").insertAdjacentHTML("beforeend",'<div class="empty">אין משימות להצגה 🎉</div>');return}
   keys.forEach(k=>grp(k,g.get(k)))}
+const PB={F:0,Q:0,C:1,D:1,S:2,P:2,K:2,X:3},PM={A:0,M:0,G:1,Y:2,X:3};
+function prog(){let n=0,d=0;S.tasks.forEach(t=>{if(t.type==="p"&&t.st&&t.st.length){d+=t.st.length;n+=t.st.filter(x=>x.dn).length}else{d+=3;n+=t.done?3:((t.type==="m"?PM:PB)[t.s]||0)}});return{n,d,pct:Math.floor(n*100/(d||1))}}
+let wkOpen=false,lastPts=null,msPend=0;
+const tier=p=>p>=75?75:p>=50?50:p>=25?25:0;
+function msSeen(v){try{if(v!=null)localStorage.setItem("nh_ms",v);return +localStorage.getItem("nh_ms")||0}catch(e){return 100}}
+function track(p){if(lastPts==null)msSeen(Math.max(msSeen(),tier(p.pct)));else if(p.n>lastPts&&tier(p.pct)>msSeen())msPend=tier(p.pct);if(msPend>p.pct)msPend=0;lastPts=p.n}
+setInterval(()=>{if(!msPend||modalOpen||!$("toast").hidden||$("ov2").classList.contains("on"))return;const v=msPend;msPend=0;msSeen(v);
+  $("sh2").innerHTML='<div class="grab"></div><div class="ms">'+svgI("star")+"<h2>עברתם "+v+'%</h2><div class="m" style="justify-content:center;font-size:15px">עוד צעד בדרך לבית החדש</div></div><div class="row"><button class="pri" id="ms_ok">המשך</button></div>';
+  $("ms_ok").onclick=()=>$("ov2").classList.remove("on");$("ov2").classList.add("on")},1000);
+function week(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());const from=Math.max(+d,S.ws),L=[];let ns=0,nt=0;
+  S.tasks.forEach(t=>{const st=t.type==="p"&&t.st||[],nw=st.filter(x=>x.dn&&x.at>=from),fin=t.done&&(st.length?nw.length>0:t.at>=from);ns+=nw.length;if(fin)nt++;
+    nw.forEach(x=>L.push({t,at:x.at,l:x.n}));if(!st.length&&fin)L.push({t,at:t.at,l:"הושלמה"})});
+  if(!L.length)return '<div class="wk e">עוד לא סומן כלום השבוע</div>';
+  return '<details class="wk"'+(wkOpen?" open":"")+'><summary><span>ההישגים השבוע</span><span class="n">שלבים: '+ns+" · משימות: "+nt+"</span></summary>"+L.sort((a,b)=>b.at-a.at).map(x=>'<button class="dr" data-e="'+x.t.id+'">'+svgI("check")+"<span><b>"+esc(x.t.text)+"</b><small>"+esc(x.l+" · "+x.t.room)+"</small></span></button>").join("")+"</details>"}
+$("pg").onclick=()=>{const p=prog();$("sh2").innerHTML='<div class="grab"></div><h2>התקדמות '+p.pct+'%</h2><div style="margin:8px 0">נקודות: '+p.n+" מתוך "+p.d+"<br>משימות שהושלמו: "+S.tasks.filter(t=>t.done).length+" מתוך "+S.tasks.length+"</div>";$("ov2").classList.add("on")};
 function tl(){const n=new Date(),p=x=>String(x).padStart(2,"0");return n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate())}
 const DAYMS=86400000,DN=s=>Math.floor(Date.parse(s)/DAYMS);
 function sch(t){const f=t.f||{};let s,e;if(t.type==="p"){const ds=(t.st||[]).map(x=>x.d).filter(Boolean).sort();if(!ds.length)return null;s=ds[0];e=ds[ds.length-1]}else{s=f.start||f.end||f.date;e=f.end||f.start||f.date}if(!s)return null;const a=DN(s);let b=DN(e);if(b<a)b=a;return[a,b]}
